@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Information - Sales Prediction</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .metric-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        .feature-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+        .impact-high { border-left-color: #28a745; }
+        .impact-medium { border-left-color: #ffc107; }
+        .impact-low { border-left-color: #dc3545; }
+        .performance-plot {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .info-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        .badge-impact {
+            font-size: 0.8em;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <h2 class="text-center mb-4">
+                    <i class="fas fa-chart-line"></i> Model Performance Analysis
+                </h2>
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-value">{{ r2_score }}</div>
+                    <div class="metric-label">R² Score</div>
+                    <small>Explained Variance</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-value">{{ mae }}</div>
+                    <div class="metric-label">MAE</div>
+                    <small>Mean Absolute Error</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-value">{{ mse }}</div>
+                    <div class="metric-label">MSE</div>
+                    <small>Mean Squared Error</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-value">{{ rmse }}</div>
+                    <div class="metric-label">RMSE</div>
+                    <small>Root Mean Squared Error</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature Importance -->
+        <div class="row">
+            <div class="col-12">
+                <h3 class="mb-3">
+                    <i class="fas fa-star"></i> Feature Importance Analysis
+                </h3>
+            </div>
+        </div>
+
+        <div class="row">
+            {% for feature in feature_importance %}
+            <div class="col-md-4">
+                <div class="feature-card impact-{{ feature.impact.lower() }}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5>{{ feature.feature }}</h5>
+                            <p class="mb-1">
+                                <strong>Coefficient:</strong> {{ feature.coefficient }}
+                            </p>
+                            <p class="mb-0">
+                                <span class="badge badge-impact 
+                                    {% if feature.impact == 'High' %}bg-success
+                                    {% elif feature.impact == 'Medium' %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ feature.impact }} Impact
+                                </span>
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <i class="fas fa-chart-bar fa-2x text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Model Equation -->
+        <div class="info-section">
+            <h4><i class="fas fa-superscript"></i> Model Equation</h4>
+            <div class="alert alert-info">
+                <strong>Sales = {{ intercept }}</strong>
+                {% for feature in feature_importance %}
+                {% if feature.coefficient > 0 %}+{% endif %}{{ feature.coefficient }} × {{ feature.feature }}
+                {% endfor %}
+            </div>
+            <p class="text-muted">
+                This equation shows how each advertising channel contributes to predicted sales. 
+                Positive coefficients indicate that increasing the budget for that channel increases sales.
+            </p>
+        </div>
+
+        <!-- Performance Visualization -->
+        <div class="performance-plot">
+            <h4><i class="fas fa-chart-area"></i> Model Performance Visualization</h4>
+            <img src="data:image/png;base64,{{ performance_plot }}" class="img-fluid" alt="Model Performance Plots">
+        </div>
+
+        <!-- Business Insights -->
+        <div class="info-section">
+            <h4><i class="fas fa-lightbulb"></i> Business Insights</h4>
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Key Findings:</h5>
+                    <ul>
+                        <li>Model explains <strong>{{ (r2_score * 100)|round(1) }}%</strong> of sales variance</li>
+                        <li>Average prediction error: <strong>{{ mae }}K units</strong></li>
+                        <li>TV advertising has the highest impact on sales</li>
+                        <li>Newspaper advertising has minimal impact</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h5>Recommendations:</h5>
+                    <ul>
+                        <li>Allocate <strong>50%</strong> of budget to TV advertising</li>
+                        <li>Allocate <strong>33%</strong> of budget to Radio advertising</li>
+                        <li>Allocate <strong>17%</strong> of budget to Newspaper advertising</li>
+                        <li>Consider reducing newspaper budget for better ROI</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Statistics -->
+        <div class="info-section">
+            <h4><i class="fas fa-info-circle"></i> Model Statistics</h4>
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-striped">
+                        <tr>
+                            <td><strong>Algorithm:</strong></td>
+                            <td>Multiple Linear Regression</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Dataset Size:</strong></td>
+                            <td>272 samples</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Features:</strong></td>
+                            <td>3 (TV, Radio, Newspaper)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Target:</strong></td>
+                            <td>Sales (in thousands)</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-striped">
+                        <tr>
+                            <td><strong>Training Size:</strong></td>
+                            <td>217 samples (80%)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Testing Size:</strong></td>
+                            <td>55 samples (20%)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cross-Validation:</strong></td>
+                            <td>5-fold</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Feature Scaling:</strong></td>
+                            <td>StandardScaler</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="/" class="btn btn-primary">
+                <i class="fas fa-arrow-left"></i> Back to Prediction
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
